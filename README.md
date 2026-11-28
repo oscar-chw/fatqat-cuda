@@ -21,7 +21,7 @@ python -m pip install .
 python examples/runtime-demo/app.py
 ```
 
-Open [127.0.0.1:8765](http://127.0.0.1:8765). Pick GHZ or phase interference to
+Open the local URL printed by the launcher. Pick GHZ or phase interference to
 see basis-state probabilities, runtime, wall time, and the error against the
 analytic state. The app uses FatQat directly. Its two circuits are small enough
 to run on a laptop. [Demo source and options](examples/runtime-demo/)
