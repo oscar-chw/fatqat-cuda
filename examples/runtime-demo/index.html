@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FatQat simulator demo</title>
+<style>
+  :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #142734; background: #f3f7f7; }
+  main { max-width: 810px; margin: 7vh auto; padding: 0 22px; }
+  h1 { font-size: clamp(2rem, 6vw, 3.75rem); letter-spacing: -.04em; margin: 0 0 10px; }
+  p { color: #455e69; }
+  form, section { background: white; border: 1px solid #c8d9df; border-radius: 12px; padding: 22px; margin: 22px 0; }
+  form { display: flex; flex-wrap: wrap; gap: 18px; align-items: end; }
+  label { display: grid; gap: 5px; font-weight: 600; }
+  input, select, button { font: inherit; min-height: 39px; padding: 6px 10px; border-radius: 6px; border: 1px solid #a6bcc5; }
+  button { color: white; background: #155c62; border-color: #155c62; cursor: pointer; }
+  button:disabled { opacity: .65; }
+  .row { display: grid; grid-template-columns: auto minmax(20px, 1fr) 68px; align-items: center; gap: 12px; margin: 12px 0; }
+  progress { width: 100%; accent-color: #155c62; }
+  code { font-size: .95em; overflow-wrap: anywhere; }
+  #metrics { display: flex; gap: 16px; flex-wrap: wrap; }
+  #error { color: #a23429; }
+</style>
+<main>
+  <h1>FatQat simulator demo</h1>
+  <p>Run a unitary circuit and compare its state with the analytic result.</p>
+  <form>
+    <label>Circuit<select id="circuit"><option value="ghz">GHZ</option><option value="interference">Phase interference</option></select></label>
+    <label>Qubits<input id="qubits" type="number" min="2" max="18" value="3" required></label>
+    <label>Runtime<select id="runtime"></select></label>
+    <button disabled>Run</button>
+  </form>
+  <p role="status" id="status"></p>
+  <p role="alert" id="error"></p>
+  <section hidden>
+    <h2>Output probabilities</h2>
+    <p id="metrics"></p>
+    <div id="probabilities"></div>
+  </section>
+</main>
+<script>
+  const find = selector => document.querySelector(selector);
+  const button = find("button");
+  const error = find("#error");
+  const status = find("#status");
+  const resultPanel = find("section");
+  fetch("/runtimes").then(response => response.json()).then(({runtimes}) => {
+    for (const runtime of runtimes) find("#runtime").add(new Option(runtime, runtime));
+    button.disabled = false;
+  }).catch(() => { error.textContent = "The local simulator service is unavailable."; });
+  find("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    button.disabled = true;
+    error.textContent = "";
+    status.textContent = "Running simulation…";
+    resultPanel.hidden = true;
+    try {
+      const response = await fetch("/simulate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          circuit: find("#circuit").value,
+          qubits: find("#qubits").valueAsNumber,
+          runtime: find("#runtime").value
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Simulation failed.");
+      find("#metrics").textContent = `${result.runtime} · ${result.elapsed_ms.toFixed(2)} ms wall time · state error ${result.state_error.toExponential(2)}`;
+      find("#probabilities").replaceChildren();
+      for (const {bits, probability} of result.probabilities) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const ket = document.createElement("code");
+        ket.textContent = `|${bits}⟩`;
+        const bar = document.createElement("progress");
+        bar.max = 1;
+        bar.value = probability;
+        bar.setAttribute("aria-label", `Probability of ${bits}`);
+        const label = document.createElement("span");
+        label.textContent = `${(100 * probability).toFixed(2)}%`;
+        row.append(ket, bar, label);
+        find("#probabilities").append(row);
+      }
+      resultPanel.hidden = false;
+    } catch (failure) {
+      error.textContent = failure.message;
+    } finally {
+      status.textContent = "";
+      button.disabled = false;
+    }
+  });
+</script>
