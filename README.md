@@ -8,7 +8,7 @@ NVIDIA CUDA for four simulation methods and a hybrid Apple Metal/CPU runtime for
 Developed by CHOI Hei Wang (Oscar), inspired by CENG5280 at CUHK.
 
 [Run the demo](#quick-start) · [Measured performance](#results) ·
-[Runtime coverage](docs/cuda-coverage.md) · [Documentation](docs/README.md)
+[Runtime coverage](docs/cuda-coverage.md) · [Rust toolkit proposal](docs/rust-toolkit.md)
 
 ## Quick start
 
@@ -96,6 +96,13 @@ The [CPU workflow](.github/workflows/cuda-fork-ci.yml) covers Python 3.12 and
 3.13 on Ubuntu. Enable the matching extra and use the relevant hardware to run
 the CUDA or Metal tests. Regenerate the figure with
 `python perf/plot_runtime_overview.py`. [Contribution guide](CONTRIBUTING.md)
+
+## Rust toolkit proposal
+
+The [design notes](docs/rust-toolkit.md) sketch a Rust-native circuit API and
+reference simulator. The first milestone would run a small qubit circuit
+entirely in Rust and check its state against analytic answers and the pinned
+Python fork. Device engines would follow a stable circuit and result contract.
 
 ## Credits and license
 
